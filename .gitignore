@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# Entornos virtuales
+venv/
+.venv/
+env/
+ENV/
+
+# Herramientas y cache
+.pytest_cache/
+.mypy_cache/
+.pyre
+autotest
+.coverage
+htmlcov/
+
+# Archivos de la app Flask
+instance/
+uploads/*
+!uploads/.gitkeep
+outputs/*
+!outputs/.gitkeep
+*.log
+
+# VS Code y sistema
+.vscode/
+.DS_Store
+Thumbs.db

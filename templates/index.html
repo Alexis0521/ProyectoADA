@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Plan de Riego Óptimo — ADA II</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Segoe UI',sans-serif;background:#f0f4f8;color:#2d3748}
+    header{background:#1a365d;color:#fff;padding:18px 32px}
+    header h1{font-size:1.4rem}
+    header p{font-size:.85rem;opacity:.8;margin-top:4px}
+    main{max-width:960px;margin:24px auto;padding:0 16px}
+    .card{background:#fff;border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,.1);
+          padding:20px;margin-bottom:20px}
+    .card h2{font-size:1rem;color:#1a365d;margin-bottom:14px;border-bottom:2px solid #bee3f8;
+             padding-bottom:6px}
+    label{font-size:.9rem;font-weight:600;display:block;margin-bottom:6px}
+    input[type=file]{font-size:.9rem}
+    .btn{display:inline-block;padding:9px 18px;border:none;border-radius:6px;
+         cursor:pointer;font-size:.9rem;font-weight:600;transition:opacity .2s}
+    .btn:hover{opacity:.85}
+    .btn-primary{background:#2b6cb0;color:#fff}
+    .btn-fb{background:#c53030;color:#fff}
+    .btn-v{background:#276749;color:#fff}
+    .btn-pd{background:#2b6cb0;color:#fff}
+    .btn-dl{background:#718096;color:#fff;font-size:.8rem;padding:5px 12px}
+    .alg-btns{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px}
+    table{width:100%;border-collapse:collapse;font-size:.88rem}
+    th{background:#ebf8ff;color:#2c5282;padding:8px 10px;text-align:center}
+    td{padding:7px 10px;text-align:center;border-bottom:1px solid #e2e8f0}
+    tr:hover td{background:#f7fafc}
+    .result-box{background:#f7fafc;border-radius:8px;padding:14px;margin-top:12px}
+    .result-box h3{font-size:.95rem;margin-bottom:8px}
+    .cost-val{font-size:1.4rem;font-weight:700;color:#2b6cb0}
+    .perm-val{font-family:monospace;font-size:.95rem;color:#553c9a;margin-top:4px}
+    .hidden{display:none}
+    .status{font-size:.85rem;color:#718096;margin-top:8px}
+    #compare-section table td:first-child{font-weight:600}
+    .tag-opt{background:#c6f6d5;color:#276749;border-radius:4px;padding:2px 7px;font-size:.8rem}
+    .tag-no{background:#fed7d7;color:#c53030;border-radius:4px;padding:2px 7px;font-size:.8rem}
+  </style>
+</head>
+<body>
+<header>
+  <h1>🌾 Plan de Riego Óptimo de una Finca</h1>
+  <p>Análisis y diseño de Algoritmos II — Escuela de Ingeniería de Sistemas y Computación, Universidad del Valle</p>
+</header>
+<main>
+
+  <!-- Carga de archivo -->
+  <div class="card">
+    <h2>1. Cargar archivo de entrada</h2>
+    <label for="fileInput">Archivo .txt (formato: n tablones con ts,tr,p,rp)</label>
+    <input type="file" id="fileInput" accept=".txt"/>
+    <button class="btn btn-primary" style="margin-top:10px" onclick="cargarArchivo()">Cargar</button>
+    <p class="status" id="status-carga"></p>
+    <div id="tabla-tablones" class="hidden" style="margin-top:14px">
+      <table id="tbl-tablones">
+        <thead><tr><th>Tablón</th><th>ts</th><th>tr</th><th>p</th><th>rp</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Algoritmos -->
+  <div class="card">
+    <h2>2. Ejecutar algoritmo</h2>
+    <div class="alg-btns">
+      <button class="btn btn-fb" onclick="ejecutar('FB')">⚙ Fuerza Bruta</button>
+      <button class="btn btn-v" onclick="ejecutar('V')">🌿 Voraz</button>
+      <button class="btn btn-pd" onclick="ejecutar('PD')">🔢 Prog. Dinámica</button>
+    </div>
+    <p class="status" id="status-alg"></p>
+
+    <!-- Resultado FB -->
+    <div id="res-FB" class="result-box hidden">
+      <h3>Resultado — Fuerza Bruta</h3>
+      <div class="cost-val" id="cost-FB"></div>
+      <div class="perm-val" id="perm-FB"></div>
+      <button class="btn btn-dl" style="margin-top:8px" onclick="descargar('FB')">⬇ Descargar salida</button>
+      <div id="det-FB" style="margin-top:12px"></div>
+    </div>
+
+    <!-- Resultado V -->
+    <div id="res-V" class="result-box hidden">
+      <h3>Resultado — Voraz</h3>
+      <div class="cost-val" id="cost-V"></div>
+      <div class="perm-val" id="perm-V"></div>
+      <button class="btn btn-dl" style="margin-top:8px" onclick="descargar('V')">⬇ Descargar salida</button>
+      <div id="det-V" style="margin-top:12px"></div>
+    </div>
+
+    <!-- Resultado PD -->
+    <div id="res-PD" class="result-box hidden">
+      <h3>Resultado — Programación Dinámica</h3>
+      <div class="cost-val" id="cost-PD"></div>
+      <div class="perm-val" id="perm-PD"></div>
+      <button class="btn btn-dl" style="margin-top:8px" onclick="descargar('PD')">⬇ Descargar salida</button>
+      <div id="det-PD" style="margin-top:12px"></div>
+    </div>
+  </div>
+
+  <!-- Comparación -->
+  <div class="card" id="compare-section" style="display:none">
+    <h2>3. Comparación de estrategias</h2>
+    <table id="tbl-compare">
+      <thead><tr><th>Estrategia</th><th>Costo</th><th>Orden de riego</th><th>Óptima</th><th>Complejidad</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+</main>
+
+<script>
+  const resultados = {};
+
+  async function cargarArchivo() {
+    const file = document.getElementById('fileInput').files[0];
+    if (!file) { alert('Selecciona un archivo primero'); return; }
+    const fd = new FormData();
+    fd.append('archivo', file);
+    document.getElementById('status-carga').textContent = 'Cargando…';
+    const r = await fetch('/cargar', {method:'POST', body:fd});
+    const data = await r.json();
+    if (data.error) { alert(data.error); return; }
+    document.getElementById('status-carga').textContent =
+      `✔ ${data.n} tablones cargados correctamente.`;
+    // Poblar tabla
+    const tbody = document.querySelector('#tbl-tablones tbody');
+    tbody.innerHTML = '';
+    data.tablones.forEach(t => {
+      tbody.innerHTML += `<tr><td>${t.id}</td><td>${t.ts}</td><td>${t.tr}</td><td>${t.p}</td><td>${t.rp}</td></tr>`;
+    });
+    document.getElementById('tabla-tablones').classList.remove('hidden');
+    // Limpiar resultados anteriores
+    ['FB','V','PD'].forEach(m => {
+      document.getElementById('res-'+m).classList.add('hidden');
+      delete resultados[m];
+    });
+    document.getElementById('compare-section').style.display = 'none';
+  }
+
+  async function ejecutar(metodo) {
+    document.getElementById('status-alg').textContent = `Ejecutando ${metodo}…`;
+    const r = await fetch('/ejecutar/'+metodo, {method:'POST'});
+    const data = await r.json();
+    if (data.error) { alert(data.error); return; }
+    document.getElementById('status-alg').textContent = '';
+    resultados[metodo] = data;
+
+    document.getElementById('cost-'+metodo).textContent = `Costo total: ${data.costo}`;
+    document.getElementById('perm-'+metodo).textContent = `Orden: [${data.perm.join(', ')}]`;
+
+    // Tabla de detalle
+    let html = `<table><thead><tr>
+      <th>Tablón</th><th>ts</th><th>tr</th><th>p</th><th>rp</th>
+      <th>t_inicio</th><th>Costo parcial</th></tr></thead><tbody>`;
+    data.detalle.forEach(d => {
+      html += `<tr><td>${d.tablon}</td><td>${d.ts}</td><td>${d.tr}</td>
+               <td>${d.p}</td><td>${d.rp}</td><td>${d.t_inicio}</td><td>${d.costo}</td></tr>`;
+    });
+    html += '</tbody></table>';
+    document.getElementById('det-'+metodo).innerHTML = html;
+    document.getElementById('res-'+metodo).classList.remove('hidden');
+
+    actualizarComparacion();
+  }
+
+  function descargar(metodo) {
+    window.location.href = '/descargar/'+metodo;
+  }
+
+  function actualizarComparacion() {
+    const methods = Object.keys(resultados);
+    if (methods.length < 2) return;
+    const minCosto = Math.min(...methods.map(m => resultados[m].costo));
+    const info = {
+      FB: {nombre:'Fuerza Bruta', comp:'O(n! · n)', optima: true},
+      V:  {nombre:'Voraz',        comp:'O(n log n)', optima: false},
+      PD: {nombre:'Prog. Dinámica', comp:'O(n² · 2ⁿ)', optima: true},
+    };
+    const tbody = document.querySelector('#tbl-compare tbody');
+    tbody.innerHTML = '';
+    methods.forEach(m => {
+      const d = resultados[m];
+      const i = info[m];
+      const esOpt = d.costo === minCosto;
+      tbody.innerHTML += `<tr>
+        <td>${i.nombre}</td>
+        <td><strong>${d.costo}</strong></td>
+        <td style="font-family:monospace">[${d.perm.join(', ')}]</td>
+        <td>${i.optima ? '<span class="tag-opt">Siempre</span>' : '<span class="tag-no">No garantiza</span>'}</td>
+        <td>${i.comp}</td>
+      </tr>`;
+    });
+    document.getElementById('compare-section').style.display = 'block';
+  }
+</script>
+</body>
+</html>
